@@ -1,0 +1,454 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>любими</title>
+  <style>
+    *{ box-sizing:border-box; }
+    :root{
+      --accent:#ff4d6d;
+      --accent2:#845ef7;
+      --bg1:#fff0f6;
+      --bg2:#f3f0ff;
+      --bg3:#e7f5ff;
+      --card: rgba(255,255,255,.78);
+      --stroke: rgba(255,255,255,.60);
+      --text:#242424;
+      --muted:#666;
+      --shadow: 0 18px 70px rgba(25, 12, 55, .18);
+      --shadow2: 0 12px 28px rgba(0,0,0,.10);
+    }
+
+    body{
+      margin:0;
+      font-family: Arial, sans-serif;
+      min-height:100vh;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      overflow:hidden;
+      padding: 24px 14px;
+      color: var(--text);
+      background:
+        radial-gradient(900px 600px at 15% 20%, rgba(255,77,109,.18), transparent 60%),
+        radial-gradient(900px 700px at 85% 25%, rgba(132,94,247,.18), transparent 60%),
+        radial-gradient(900px 700px at 50% 90%, rgba(51,154,240,.14), transparent 60%),
+        linear-gradient(135deg, var(--bg1), var(--bg2), var(--bg3));
+    }
+
+    /* Canvas поверх фона, но под карточкой/модалкой */
+    canvas#fx{
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      z-index: 1;
+      pointer-events: none;
+    }
+
+    .card{
+      width:min(560px,92vw);
+      background: var(--card);
+      border: 1px solid var(--stroke);
+      border-radius: 26px;
+      box-shadow: var(--shadow);
+      padding: 22px 18px 18px;
+      text-align:center;
+      position:relative;
+      z-index:2;
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      overflow:hidden;
+    }
+    .card::before{
+      content:"";
+      position:absolute;
+      inset:-2px;
+      background:
+        radial-gradient(520px 240px at 20% 0%, rgba(255,77,109,.18), transparent 60%),
+        radial-gradient(520px 240px at 85% 0%, rgba(132,94,247,.18), transparent 60%);
+      z-index:-1;
+    }
+
+    h1{
+      margin:0 0 8px;
+      font-size: 20px;
+      font-weight: 900;
+      text-transform: lowercase;
+      user-select:none;
+      letter-spacing: .2px;
+    }
+    p{
+      margin:0 0 14px;
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.35;
+      user-select:none;
+    }
+
+    .btn{
+      border:0;
+      cursor:pointer;
+      outline:none;
+      padding: 12px 22px;
+      border-radius: 14px;
+      font-size: 15px;
+      font-weight: 800;
+      color:#fff;
+      background: linear-gradient(135deg, var(--accent), #ff7aa2);
+      box-shadow: 0 14px 26px rgba(255,77,109,.22), 0 6px 12px rgba(0,0,0,.08);
+      transition: transform .12s ease, filter .2s ease, box-shadow .2s ease;
+    }
+    .btn:hover{ filter: brightness(1.03); transform: translateY(-1px); }
+    .btn:active{ transform: translateY(1px) scale(.99); }
+
+    .big-heart{
+      display:none;
+      margin-top: 10px;
+      font-size: 74px;
+      user-select:none;
+      animation: beat 1.15s ease-in-out infinite;
+      filter: drop-shadow(0 14px 18px rgba(255,77,109,.16));
+    }
+    @keyframes beat{
+      0%,100%{ transform: scale(1); }
+      35%{ transform: scale(1.10); }
+      60%{ transform: scale(0.98); }
+    }
+
+    .hint-line{
+      margin-top: 8px;
+      min-height: 18px;
+      font-size: 13px;
+      color: rgba(80,80,80,.85);
+      user-select:none;
+    }
+
+    /* модалка */
+    .overlay{
+      position:fixed;
+      inset:0;
+      background: rgba(12, 8, 22, .35);
+      display:none;
+      align-items:center;
+      justify-content:center;
+      z-index:10;
+      padding: 18px;
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+    }
+    .modal{
+      width: min(460px, 92vw);
+      border-radius: 24px;
+      background: rgba(255,255,255,.84);
+      border: 1px solid rgba(255,255,255,.60);
+      box-shadow: 0 24px 90px rgba(0,0,0,.24);
+      padding: 18px 18px 16px;
+      text-align:center;
+      position:relative;
+      overflow:hidden;
+      animation: pop .22s ease;
+    }
+    .modal::before{
+      content:"";
+      position:absolute;
+      inset:-2px;
+      background:
+        radial-gradient(420px 200px at 20% 10%, rgba(255,77,109,.18), transparent 60%),
+        radial-gradient(420px 200px at 85% 0%, rgba(132,94,247,.18), transparent 60%);
+      opacity: .9;
+      z-index:-1;
+    }
+    @keyframes pop{
+      from{ transform: translateY(6px) scale(.98); opacity:.2; }
+      to{ transform: translateY(0) scale(1); opacity:1; }
+    }
+    .modal h2{
+      margin: 4px 0 8px;
+      font-size: 18px;
+      font-weight: 900;
+      user-select:none;
+      text-transform: lowercase;
+    }
+    .modal p{
+      margin:0 0 14px;
+      font-size: 14px;
+      color: rgba(80,80,80,.92);
+      user-select:none;
+      line-height: 1.35;
+    }
+    .row{ display:flex; gap:10px; justify-content:center; flex-wrap:wrap; }
+
+    .btn-yes{
+      background: linear-gradient(135deg, var(--accent2), #5c7cfa);
+      box-shadow: 0 14px 26px rgba(132,94,247,.22), 0 6px 12px rgba(0,0,0,.08);
+    }
+
+    .btn-no{
+      background: rgba(255,255,255,.72);
+      color: #222;
+      border: 1px solid rgba(0,0,0,.08);
+      box-shadow: var(--shadow2);
+    }
+    .btn-no:hover{ transform: translateY(-1px); }
+    .btn-no:active{ transform: translateY(1px) scale(.99); }
+
+    /* На очень слабых мобилках blur — тяжёлый */
+    @media (max-width: 768px){
+      .card{ backdrop-filter:none; -webkit-backdrop-filter:none; }
+      .overlay{ backdrop-filter:none; -webkit-backdrop-filter:none; }
+    }
+  </style>
+</head>
+
+<body>
+  <canvas id="fx"></canvas>
+
+  <div class="card">
+    <h1>нажми кнопку любими 💗</h1>
+    <p>пжпжпж</p>
+
+    <button class="btn" id="openModalBtn" type="button">нажми</button>
+
+    <div class="big-heart" id="bigHeart">💗</div>
+    <div class="hint-line" id="hintLine"></div>
+  </div>
+
+  <div class="overlay" id="overlay">
+    <div class="modal" role="dialog" aria-modal="true">
+      <h2>точно хочешь?</h2>
+      <p>надеюсь да</p>
+      <div class="row">
+        <button class="btn btn-yes" id="yesBtn" type="button">да</button>
+        <button class="btn btn-no" id="noBtn" type="button">нет</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // уишка
+    const openModalBtn = document.getElementById("openModalBtn");
+    const overlay = document.getElementById("overlay");
+    const yesBtn = document.getElementById("yesBtn");
+    const noBtn = document.getElementById("noBtn");
+    const bigHeart = document.getElementById("bigHeart");
+    const hintLine = document.getElementById("hintLine");
+
+    function showModal(){ overlay.style.display = "flex"; }
+    function closeModal(){ overlay.style.display = "none"; }
+
+    openModalBtn.addEventListener("click", () => { showModal(); openModalBtn.blur(); });
+    noBtn.addEventListener("click", () => { closeModal(); hintLine.textContent = "ну давай… вдруг передумаешь 🙂"; noBtn.blur(); });
+
+    overlay.addEventListener("click", (e) => { if (e.target === overlay) closeModal(); });
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape" && overlay.style.display === "flex") closeModal(); });
+
+    // канва
+    const canvas = document.getElementById("fx");
+    const ctx = canvas.getContext("2d");
+
+    const isMobile = matchMedia("(max-width: 768px)").matches;
+    const DPR = Math.min(2, window.devicePixelRatio || 1); 
+
+    function resize(){
+      canvas.width = Math.floor(innerWidth * DPR);
+      canvas.height = Math.floor(innerHeight * DPR);
+      canvas.style.width = innerWidth + "px";
+      canvas.style.height = innerHeight + "px";
+      ctx.setTransform(DPR, 0, 0, DPR, 0, 0); // цсс пиксели
+    }
+    addEventListener("resize", resize, {passive:true});
+    resize();
+
+    //
+    const heartEmojis = ["❤️","💗","💖","💘","💝","💓","💞","🧡","💛","💚","💙","💜","🩷","🩵","🤍"];
+
+    const phrases = [
+      "я тя люблю оч сильна",
+      "ты у меня самая любимая!!!",
+      "коть, ты моя радость",
+      "я по тебе скучаю",
+      "я тебя обнимаю крепко-крепко",
+      "ты мой котик",
+      "ты мое солнышко",
+      "я с тобой навсегда",
+      "люблю-люблю-люблю",
+      "ты лучший человек",
+      "цьомцьомцьомцьом💋",
+      "я горжусь тобой",
+      "ты мое счастье",
+      "пошли обниматься пжжпжпжп"
+    ];
+
+    // частота и лимиты
+    const HEART_SPAWN_MS = isMobile ? 140 : 80;
+    const PHRASE_SPAWN_MS = isMobile ? 950 : 520;
+
+    const MAX_HEARTS = isMobile ? 55 : 120;
+    const MAX_PHRASES = isMobile ? 12 : 28;
+
+    // объекты
+    const hearts = [];
+    const texts = [];
+
+    function rand(min, max){ return min + Math.random() * (max - min); }
+    function pick(arr){ return arr[(Math.random() * arr.length) | 0]; }
+
+    function spawnHeart(){
+      if (hearts.length >= MAX_HEARTS) hearts.shift();
+
+      hearts.push({
+        x: rand(0, innerWidth),
+        y: -30,
+        vy: rand(isMobile ? 80 : 90, isMobile ? 170 : 240), // px/sec
+        drift: rand(-25, 25),
+        phase: rand(0, Math.PI * 2),
+        wobble: rand(10, 22),
+        rot: rand(-0.8, 0.8),
+        vrot: rand(-1.2, 1.2),
+        size: rand(18, isMobile ? 32 : 40),
+        emoji: pick(heartEmojis),
+        life: 0,
+        ttl: rand(isMobile ? 4.0 : 5.0, isMobile ? 6.0 : 8.0)
+      });
+    }
+
+    function spawnPhrase(){
+      if (texts.length >= MAX_PHRASES) texts.shift();
+
+      const t = pick(phrases);
+      texts.push({
+        x: rand(20, Math.max(60, innerWidth - 20)),
+        y: -40,
+        vy: rand(isMobile ? 60 : 70, isMobile ? 110 : 150),
+        text: t,
+        size: isMobile ? 14 : 15,
+        padX: 12,
+        padY: 8,
+        life: 0,
+        ttl: rand(isMobile ? 4.5 : 5.5, isMobile ? 7.0 : 9.0)
+      });
+    }
+
+    // рендер фраз
+    function drawBadge(x, y, text, fontSize, alpha){
+      ctx.save();
+      ctx.globalAlpha = alpha;
+
+      ctx.font = `700 ${fontSize}px Arial`;
+      const metrics = ctx.measureText(text);
+      const w = metrics.width + 24;
+      const h = fontSize + 16;
+      const r = 999;
+
+      // фон
+      ctx.fillStyle = "rgba(255,255,255,0.86)";
+      roundRect(ctx, x - w/2, y - h/2, w, h, r);
+      ctx.fill();
+
+      // легкая рамка
+      ctx.strokeStyle = "rgba(255,255,255,0.55)";
+      ctx.lineWidth = 1;
+      ctx.stroke();
+
+      // текст
+      ctx.fillStyle = "rgba(20,20,20,0.95)";
+      ctx.textBaseline = "middle";
+      ctx.fillText(text, x - metrics.width/2, y);
+
+      ctx.restore();
+    }
+
+    function roundRect(ctx, x, y, w, h, r){
+      ctx.beginPath();
+      ctx.moveTo(x+r, y);
+      ctx.arcTo(x+w, y, x+w, y+h, r);
+      ctx.arcTo(x+w, y+h, x, y+h, r);
+      ctx.arcTo(x, y+h, x, y, r);
+      ctx.arcTo(x, y, x+w, y, r);
+      ctx.closePath();
+    }
+
+    let running = false;
+    let last = performance.now();
+    let heartTimer = 0;
+    let phraseTimer = 0;
+
+    function startFX(){
+      if (running) return;
+      running = true;
+      bigHeart.style.display = "block";
+      hintLine.textContent = "";
+    }
+
+    yesBtn.addEventListener("click", () => {
+      closeModal();
+      startFX();
+      yesBtn.blur();
+    });
+
+    function tick(now){
+      const dt = Math.min(0.033, (now - last) / 1000); // clamp
+      last = now;
+
+      // кадр
+      ctx.clearRect(0, 0, innerWidth, innerHeight);
+
+      if (running){
+        heartTimer += dt * 1000;
+        phraseTimer += dt * 1000;
+
+        while (heartTimer >= HEART_SPAWN_MS){
+          spawnHeart();
+          heartTimer -= HEART_SPAWN_MS;
+        }
+        while (phraseTimer >= PHRASE_SPAWN_MS){
+          spawnPhrase();
+          phraseTimer -= PHRASE_SPAWN_MS;
+        }
+      }
+
+      // hearts 
+      for (let i = hearts.length - 1; i >= 0; i--){
+        const h = hearts[i];
+        h.life += dt;
+        h.y += h.vy * dt;
+        h.phase += dt * 2.2;
+        h.x += (Math.sin(h.phase) * h.wobble + h.drift) * dt;
+        h.rot += h.vrot * dt;
+
+        const a = Math.max(0, 1 - (h.life / h.ttl));
+        ctx.save();
+        ctx.globalAlpha = Math.min(1, a + 0.15);
+        ctx.font = `${Math.floor(h.size)}px Arial`;
+        ctx.translate(h.x, h.y);
+        ctx.rotate(h.rot);
+        ctx.fillText(h.emoji, -h.size/2, 0);
+        ctx.restore();
+
+        if (h.y > innerHeight + 80 || h.life > h.ttl){
+          hearts.splice(i, 1);
+        }
+      }
+
+      // phrases
+      for (let i = texts.length - 1; i >= 0; i--){
+        const t = texts[i];
+        t.life += dt;
+        t.y += t.vy * dt;
+
+        const a = Math.max(0, 1 - (t.life / t.ttl));
+        drawBadge(t.x, t.y, t.text, t.size, Math.min(1, a + 0.12));
+
+        if (t.y > innerHeight + 80 || t.life > t.ttl){
+          texts.splice(i, 1);
+        }
+      }
+
+      requestAnimationFrame(tick);
+    }
+    requestAnimationFrame(tick);
+  </script>
+</body>
+</html>
